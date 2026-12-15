@@ -1,7 +1,31 @@
 
 import psutil
 import platform
+import time
+import logging
+
+from pathlib import Path
 from datetime import datetime
+
+from src.monitoring.alerts import check_server_health
+from src.recovery.auto_recovery import recover_server
+
+
+# Monitoring configuration
+CHECK_INTERVAL = 5
+
+# Create logs directory
+LOG_DIR = Path("logs")
+LOG_DIR.mkdir(exist_ok=True)
+
+# Configure logging
+logging.basicConfig(
+    filename=LOG_DIR / "server.log",
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
+
+logger = logging.getLogger(__name__)
 
 
 def get_system_metrics():
@@ -14,24 +38,79 @@ def get_system_metrics():
     disk = psutil.disk_usage("/")
     disk_usage = disk.percent
 
-    system_name = platform.system()
+    return cpu_usage, ram_usage, disk_usage
 
-    print("\n========== SERVER MONITOR ==========")
-    print("Server OS:", system_name)
-    print("Time:", datetime.now())
-    print("------------------------------------")
 
-    print("CPU Usage:", cpu_usage, "%")
-    print("RAM Usage:", ram_usage, "%")
-    print("Disk Usage:", disk_usage, "%")
+def monitor_server():
 
-    if cpu_usage > 80 or ram_usage > 80 or disk_usage > 90:
-        print("\nSERVER STATUS: WARNING")
-    else:
-        print("\nSERVER STATUS: HEALTHY")
+    print("======================================")
+    print("       SELF-HEALING CLOUD MONITOR")
+    print("======================================")
 
-    print("====================================")
+    print("Operating System:", platform.system())
+    print("Monitoring started...")
+    print("Logs saved in logs/server.log")
+    print("Press CTRL + C to stop monitoring.")
+
+    logger.info("Server monitoring started")
+
+    try:
+
+        while True:
+
+            cpu, ram, disk = get_system_metrics()
+
+            print("\n--------------------------------------")
+            print("Time:", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
+            print(f"CPU Usage: {cpu}%")
+            print(f"RAM Usage: {ram}%")
+            print(f"Disk Usage: {disk}%")
+
+            # Check server health
+            status, alerts = check_server_health(
+                cpu, ram, disk
+            )
+
+            if status == "WARNING":
+
+                print("\nSERVER WARNING DETECTED!")
+
+                for alert in alerts:
+                    print("ALERT:", alert)
+                    logger.warning(alert)
+
+                # Start recovery analysis
+                recovery_status = recover_server(
+                    status, alerts
+                )
+
+                print("Recovery Result:", recovery_status)
+
+                logger.warning(
+                    "Recovery result: %s",
+                    recovery_status
+                )
+
+            else:
+
+                print("SERVER STATUS: HEALTHY")
+
+                logger.info(
+                    "Server healthy: CPU=%s%% RAM=%s%% DISK=%s%%",
+                    cpu, ram, disk
+                )
+
+            print("--------------------------------------")
+
+            time.sleep(CHECK_INTERVAL)
+
+    except KeyboardInterrupt:
+
+        print("\nMonitoring stopped by user.")
+
+        logger.info("Server monitoring stopped by user")
 
 
 if __name__ == "__main__":
-    get_system_metrics()
+    monitor_server()

@@ -1,87 +1,215 @@
-# Self-Healing Cloud Infrastructure
+# ☁️ Self-Healing Cloud Infrastructure
 
-A Python and AWS-based cloud infrastructure monitoring and recovery project designed to detect infrastructure health issues, evaluate recovery actions, and process alerts through serverless AWS services.
+### Automated Infrastructure Monitoring | Intelligent Recovery | AWS | Terraform | Python
 
-## Project Overview
+<p align="center">
+  <img src="https://img.shields.io/badge/AWS-Cloud-orange?logo=amazonaws" />
+  <img src="https://img.shields.io/badge/Terraform-Infrastructure%20as%20Code-7B42BC?logo=terraform" />
+  <img src="https://img.shields.io/badge/Python-3.x-blue?logo=python" />
+  <img src="https://img.shields.io/badge/Status-Active-success" />
+  <img src="https://img.shields.io/badge/Recovery-Dry--Run-yellow" />
+</p>
 
-This project demonstrates how cloud monitoring, event notifications, serverless computing, and Infrastructure as Code can work together to support infrastructure reliability.
+---
 
-It combines local Python monitoring with AWS services to detect potential infrastructure problems and recommend recovery actions.
+## 📌 Project Overview
 
-## Architecture
+**Self-Healing Cloud Infrastructure** is an AWS-based infrastructure monitoring and automated recovery framework designed to detect infrastructure health issues, process monitoring alerts, and evaluate appropriate recovery actions.
 
-The project uses the following AWS components:
+The project combines Python-based monitoring, Amazon CloudWatch, Amazon SNS, AWS Lambda, and Terraform to demonstrate how cloud infrastructure can become more reliable through event-driven monitoring and serverless recovery workflows.
 
-- Amazon EC2 – Hosts the monitoring environment.
-- Amazon CloudWatch – Monitors infrastructure metrics and evaluates alarms.
-- Amazon SNS – Distributes alert notifications.
-- AWS Lambda – Processes alarm notifications and evaluates recovery actions.
-- AWS IAM – Controls permissions for AWS resources.
-- Terraform – Provisions and manages cloud infrastructure.
+Instead of relying entirely on manual intervention, the system automatically processes infrastructure alerts and determines whether recovery action is recommended.
 
-### Recovery Workflow
+Currently, the recovery mechanism operates in **safe dry-run mode**, allowing recovery decisions and permissions to be validated without performing an actual EC2 reboot.
 
-1. Infrastructure metrics are monitored.
-2. CloudWatch evaluates configured alarm thresholds.
-3. An alarm notification is published to SNS.
-4. SNS invokes the recovery Lambda function.
-5. Lambda analyzes the alarm information.
-6. The recovery handler evaluates the appropriate recovery decision.
-7. Recovery results are logged.
+## 🎯 Project Objectives
 
-## Technologies Used
+- Monitor infrastructure health and resource utilization.
+- Detect abnormal CPU utilization through CloudWatch alarms.
+- Automatically distribute monitoring events using SNS.
+- Process infrastructure alerts through AWS Lambda.
+- Evaluate recovery decisions programmatically.
+- Verify EC2 recovery permissions.
+- Maintain structured recovery execution logs.
+- Provision and manage infrastructure using Terraform.
 
-- Python
-- AWS EC2
-- Amazon CloudWatch
-- Amazon SNS
-- AWS Lambda
-- AWS IAM
-- Terraform
-- Git and GitHub
-- Ubuntu Linux
+---
 
-## Key Features
+## 🏗️ Project Architecture
+
+The architecture follows an **event-driven, serverless recovery model**.
+
+### High-Level Architecture
+
+```mermaid
+flowchart TB
+
+    subgraph INFRA["AWS Infrastructure"]
+        EC2["Amazon EC2 Instance"]
+        CW["Amazon CloudWatch"]
+        SNS["Amazon SNS Topic"]
+        LAMBDA["AWS Lambda Recovery Handler"]
+        IAM["AWS IAM Role"]
+        CWLOG["CloudWatch Logs"]
+    end
+
+    subgraph MONITOR["Monitoring Layer"]
+        PY["Python System Monitor"]
+        HEALTH["CPU / RAM / Disk Checks"]
+    end
+
+    PY --> HEALTH
+    HEALTH --> EC2
+
+    EC2 --> CW
+    CW -->|"High CPU Alarm"| SNS
+
+    SNS -->|"Alarm Notification"| LAMBDA
+
+    IAM -.->|"Execution Permissions"| LAMBDA
+
+    LAMBDA -->|"Recovery Analysis"| DECISION["Recovery Decision Engine"]
+
+    DECISION -->|"Permission Validation"| EC2
+
+    DECISION -->|"Execution Results"| CWLOG
+
+    CWLOG --> RESULT["Recovery Status and Audit Logs"]
+
+    style EC2 fill:#f9a825,color:#000
+    style CW fill:#ff9900,color:#000
+    style SNS fill:#ff9900,color:#000
+    style LAMBDA fill:#ff9900,color:#000
+    style DECISION fill:#1976d2,color:#fff
+    style RESULT fill:#2e7d32,color:#fff
+```
+
+### Architecture Components
+
+| Component | Responsibility |
+|---|---|
+| Amazon EC2 | Provides the monitored cloud infrastructure. |
+| Python Monitoring | Performs CPU, RAM, and disk health checks. |
+| Amazon CloudWatch | Collects metrics and evaluates alarm conditions. |
+| Amazon SNS | Distributes alarm notifications. |
+| AWS Lambda | Processes incoming notifications and coordinates recovery analysis. |
+| AWS IAM | Controls permissions for recovery operations. |
+| CloudWatch Logs | Stores Lambda execution and recovery records. |
+| Terraform | Provisions and manages AWS resources. |
+
+### 🔄 End-to-End Recovery Workflow
+
+The recovery process follows these stages:
+
+**1. Infrastructure Monitoring**
+
+The Python monitoring application evaluates system health, including:
+
+- CPU utilization
+- Memory utilization
+- Disk utilization
+
+**2. Metric Evaluation**
+
+Amazon CloudWatch evaluates EC2 CPU utilization against the configured threshold.
+
+**3. Alarm Detection**
+
+When CPU utilization exceeds the configured threshold for the required evaluation periods, CloudWatch transitions the alarm into the `ALARM` state.
+
+**4. Event Distribution**
+
+Amazon SNS receives the alarm notification and forwards it to the subscribed Lambda function.
+
+**5. Serverless Recovery Processing**
+
+AWS Lambda extracts the alarm name, state, and reason from the SNS notification.
+
+**6. Recovery Decision**
+
+The recovery handler invokes the Python recovery decision engine to determine whether recovery is recommended.
+
+**7. Permission Verification**
+
+Before considering a reboot, Lambda performs an EC2 reboot permission check using AWS API dry-run functionality.
+
+**8. Recovery Logging**
+
+The system records the recovery decision, instance identifier, execution status, and other relevant information in CloudWatch Logs.
+
+**9. Recovery Safety**
+
+Actual EC2 reboot execution remains disabled through the `ENABLE_AUTO_REBOOT` configuration.
+
+---
+
+## ⚙️ Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Monitoring and recovery logic |
+| AWS EC2 | Cloud compute infrastructure |
+| Amazon CloudWatch | Infrastructure monitoring and alarms |
+| Amazon SNS | Event notification |
+| AWS Lambda | Serverless recovery processing |
+| AWS IAM | Identity and access management |
+| Terraform | Infrastructure as Code |
+| AWS CLI | AWS resource management |
+| Git | Version control |
+| GitHub | Source code management |
+| Ubuntu Linux | Development environment |
+
+---
+
+## ✨ Key Features
 
 ### Infrastructure Monitoring
-- CPU utilization monitoring
-- RAM utilization monitoring
-- Disk utilization monitoring
-- Configurable health thresholds
+- CPU utilization monitoring.
+- RAM utilization monitoring.
+- Disk utilization monitoring.
+- Configurable health thresholds.
+- Structured monitoring logs.
+
+### Event-Driven Automation
+- CloudWatch alarm integration.
+- SNS-based notification delivery.
+- Serverless Lambda execution.
+- Automated alarm processing.
 
 ### Recovery Management
-- Recovery decision logic
-- Alert investigation
-- Recovery recommendations
-- Recovery verification and logging
+- Recovery decision engine.
+- Infrastructure issue investigation.
+- Recovery recommendations.
+- EC2 permission verification.
+- Recovery status tracking.
 
-### AWS Integration
-- CloudWatch alarm integration
-- SNS notification processing
-- Lambda-based recovery handler
-- IAM-controlled EC2 permissions
+### Security and Reliability
+- IAM-controlled recovery permissions.
+- Resource-specific EC2 reboot permissions.
+- Safe dry-run recovery configuration.
+- CloudWatch execution logs.
 
 ### Infrastructure as Code
-- Terraform-managed AWS resources
-- Repeatable infrastructure configuration
-- Version-controlled infrastructure files
+- Terraform-managed infrastructure.
+- Repeatable AWS deployments.
+- Version-controlled configuration.
+- Centralized infrastructure management.
 
-## Recovery Safety
+---
 
-The Lambda recovery handler currently operates in dry-run mode.
-
-The ENABLE_AUTO_REBOOT setting is false, so actual EC2 reboot operations are disabled.
-
-The handler verifies permissions and records recovery recommendations without performing an actual reboot.
-
-## Project Structure
+## 📂 Project Structure
 
 ```text
 self-healing-cloud-infrastructure/
 │
 ├── src/
 │   ├── monitoring/
+│   │   ├── system_monitor.py
+│   │   └── alerts.py
+│   │
 │   └── recovery/
+│       ├── auto_recovery.py
+│       └── recovery_verification.py
 │
 ├── lambda/
 │   └── recovery_handler/
@@ -91,84 +219,188 @@ self-healing-cloud-infrastructure/
 ├── terraform/
 │   ├── main.tf
 │   ├── lambda.tf
-│   └── monitoring.tf
+│   ├── monitoring.tf
+│   └── dashboard.tf
 │
 ├── docs/
+│
+├── logs/
+│
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## Deployment
+---
+
+## 🔐 Recovery Safety Configuration
+
+The recovery handler currently operates in dry-run mode.
+
+```python
+ENABLE_AUTO_REBOOT = (
+    os.environ.get("ENABLE_AUTO_REBOOT", "false").lower() == "true"
+)
+```
+
+Current configuration:
+
+```hcl
+environment {
+  variables = {
+    RECOVERY_INSTANCE_ID = "YOUR_EC2_INSTANCE_ID"
+    ENABLE_AUTO_REBOOT   = "false"
+  }
+}
+```
+
+This configuration ensures:
+
+- Recovery decisions can be tested safely.
+- EC2 reboot permissions can be verified.
+- Actual reboot operations remain disabled.
+- Recovery execution can be monitored through CloudWatch Logs.
+
+**Note:** Enabling actual recovery operations requires additional testing, operational safeguards, and explicit configuration changes.
+
+---
+
+## 📊 Monitoring Dashboard
+
+The project includes an Amazon CloudWatch dashboard named:
+
+`Self-Healing-Cloud-Infrastructure`
+
+The dashboard provides visibility into:
+
+- EC2 CPU utilization.
+- High CPU alarm status.
+- Lambda invocations and errors.
+- Lambda execution duration.
+
+### Dashboard Access
+
+[Open Self-Healing Cloud Infrastructure Dashboard](https://ap-southeast-2.console.aws.amazon.com/cloudwatch/home?region=ap-southeast-2#dashboards:name=Self-Healing-Cloud-Infrastructure)
+
+*Access requires authorization to the AWS account hosting the dashboard.*
+
+---
+
+## 🧪 Testing and Validation
+
+The recovery workflow has been tested using simulated CloudWatch alarm notifications.
+
+### Verified Results
+
+| Test | Result |
+|---|---|
+| SNS notification delivery | Successful |
+| Lambda invocation | Successful |
+| Alarm information processing | Successful |
+| Recovery decision | `RECOVERY_RECOMMENDED` |
+| EC2 reboot permission check | Successful |
+| Dry-run protection | Enabled |
+| CloudWatch execution logging | Successful |
+| EC2 instance availability | Verified running |
+
+### Example Recovery Log
+
+```text
+Received SNS alarm notification
+
+Alarm: self-healing-high-cpu-alarm
+State: ALARM
+
+Recovery analysis started
+
+Recovery decision: RECOVERY_RECOMMENDED
+
+EC2 reboot permission verified.
+
+Dry-run mode: actual EC2 reboot disabled.
+
+Recovery status: RECOMMENDED
+```
+
+---
+
+## 🚀 Deployment Guide
 
 ### Prerequisites
 
+- Ubuntu Linux
 - Python 3
 - AWS CLI
 - Terraform
-- AWS account with appropriate permissions
 - Git
+- AWS account with appropriate permissions
 
-### Configure AWS CLI
+### 1. Clone Repository
+
+```bash
+git clone https://github.com/chaudhary-akash-001/self-healing-cloud-infrastructure-.git
+
+cd self-healing-cloud-infrastructure-
+```
+
+### 2. Configure AWS CLI
 
 ```bash
 aws configure
 ```
 
-### Initialize Terraform
+### 3. Initialize Terraform
 
 ```bash
 terraform -chdir=terraform init
 ```
 
-### Validate Configuration
+### 4. Validate Configuration
 
 ```bash
 terraform -chdir=terraform validate
 ```
 
-### Review Infrastructure Changes
+### 5. Review Deployment Plan
 
 ```bash
 terraform -chdir=terraform plan
 ```
 
-### Apply Infrastructure
+### 6. Deploy Infrastructure
 
 ```bash
 terraform -chdir=terraform apply
 ```
 
-Review the proposed changes before approving deployment.
-
-## Testing
-
-The recovery handler has been tested using simulated SNS alarm notifications.
-
-Verified results include:
-
-- SNS successfully invokes the Lambda handler.
-- Lambda receives and processes alarm information.
-- Recovery decision returns RECOVERY_RECOMMENDED.
-- EC2 reboot permission is verified.
-- Dry-run mode prevents actual reboot operations.
-- Execution logs are available in Amazon CloudWatch Logs.
-
-## Future Improvements
-
-- Controlled automated recovery execution
-- Recovery verification through live infrastructure health checks
-- Additional CloudWatch alarms
-- Improved monitoring dashboards
-- Expanded failure detection
-- Automated testing and deployment pipelines
-
-## Author
-
-Akash Chaudhary
-
-Cloud Engineering | AWS | Python | Terraform
+Review the proposed infrastructure changes before approving deployment.
 
 ---
 
-**Note:** This project is developed for learning and demonstrating cloud engineering concepts. Review AWS resource configurations and potential costs before deployment.
+## 🔮 Future Enhancements
+
+- Automated recovery execution with configurable safety controls.
+- Recovery verification using live EC2 health checks.
+- Additional CloudWatch alarms for memory and disk utilization.
+- Advanced anomaly detection.
+- Recovery notification and reporting.
+- Automated infrastructure testing.
+- CI/CD integration using GitHub Actions.
+- Expanded monitoring and operational dashboards.
+
+---
+
+## 👨‍💻 Author
+
+**Akash Chaudhary**
+
+Aspiring Cloud Engineer
+
+**Technical Interests:** Cloud Computing | AWS | Infrastructure Automation | DevOps | Python | Terraform
+
+---
+
+<p align="center">
+  <b>Building reliable, observable, and self-healing cloud infrastructure.</b>
+</p>
+

@@ -1,9 +1,9 @@
-
 import json
 import logging
 import os
 import sys
 from pathlib import Path
+from datetime import datetime, timezone
 
 import boto3
 from botocore.exceptions import ClientError
@@ -17,10 +17,12 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 AWS_REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
+
 INSTANCE_ID = os.environ.get(
     "RECOVERY_INSTANCE_ID",
     "i-09c0d02b099860a5e"
 )
+
 EXPECTED_ALARM = "self-healing-high-cpu-alarm"
 
 # Safety switch: actual reboot remains disabled.
@@ -29,6 +31,24 @@ ENABLE_AUTO_REBOOT = (
 )
 
 ec2 = boto3.client("ec2", region_name=AWS_REGION)
+
+
+def log_recovery_record(context, alarm_name, state,
+                        decision, recovery_status):
+
+    record = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "event_type": "RECOVERY_RECORD",
+        "request_id": context.aws_request_id,
+        "alarm_name": alarm_name,
+        "alarm_state": state,
+        "instance_id": INSTANCE_ID,
+        "recovery_decision": decision,
+        "recovery_status": recovery_status,
+        "auto_reboot_enabled": ENABLE_AUTO_REBOOT
+    }
+
+    print(json.dumps(record))
 
 
 def check_reboot_permission():
@@ -65,6 +85,7 @@ def lambda_handler(event, context):
 
         try:
             alarm_data = json.loads(message)
+
         except json.JSONDecodeError:
             logger.warning("Invalid JSON alarm message")
             continue
@@ -97,16 +118,21 @@ def lambda_handler(event, context):
 
             elif ENABLE_AUTO_REBOOT:
 
-                ec2.reboot_instances(
-                    InstanceIds=[INSTANCE_ID]
-                )
+                try:
+                    ec2.reboot_instances(
+                        InstanceIds=[INSTANCE_ID]
+                    )
 
-                logger.warning(
-                    "EC2 reboot requested for %s",
-                    INSTANCE_ID
-                )
+                    logger.warning(
+                        "EC2 reboot requested for %s",
+                        INSTANCE_ID
+                    )
 
-                recovery_status = "REBOOT_REQUESTED"
+                    recovery_status = "REBOOT_REQUESTED"
+
+                except ClientError:
+                    logger.exception("EC2 reboot request failed")
+                    recovery_status = "REBOOT_REQUEST_FAILED"
 
             else:
                 logger.info(
@@ -114,6 +140,14 @@ def lambda_handler(event, context):
                 )
 
         logger.info("Recovery status: %s", recovery_status)
+
+        log_recovery_record(
+            context,
+            alarm_name,
+            state,
+            decision,
+            recovery_status
+        )
 
         results.append({
             "alarm": alarm_name,

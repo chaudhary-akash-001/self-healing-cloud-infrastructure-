@@ -231,3 +231,18 @@ __marimo__/
 crash.log
 crash.*.log
 *.tfplan
+
+# Terraform local files
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Local test output
+response.json

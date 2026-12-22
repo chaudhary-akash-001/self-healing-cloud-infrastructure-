@@ -404,3 +404,14 @@ Aspiring Cloud Engineer
   <b>Building reliable, observable, and self-healing cloud infrastructure.</b>
 </p>
 
+
+---
+
+## System Architecture
+
+The complete system architecture, including the event-driven recovery workflow and AWS component responsibilities, is documented here:
+
+**[View System Architecture](docs/architecture.md)**
+
+The architecture uses Mermaid diagrams to illustrate how monitoring, CloudWatch alarms, SNS notifications, Lambda recovery processing, and IAM permissions work together.
+

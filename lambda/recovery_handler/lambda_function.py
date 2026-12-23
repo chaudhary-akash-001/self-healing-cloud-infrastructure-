@@ -2,8 +2,8 @@ import json
 import logging
 import os
 import sys
-from pathlib import Path
 from datetime import datetime, timezone
+from pathlib import Path
 
 import boto3
 from botocore.exceptions import ClientError
@@ -18,23 +18,17 @@ logger.setLevel(logging.INFO)
 
 AWS_REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
 
-INSTANCE_ID = os.environ.get(
-    "RECOVERY_INSTANCE_ID",
-    "i-09c0d02b099860a5e"
-)
+INSTANCE_ID = os.environ.get("RECOVERY_INSTANCE_ID", "i-09c0d02b099860a5e")
 
 EXPECTED_ALARM = "self-healing-high-cpu-alarm"
 
 # Safety switch: actual reboot remains disabled.
-ENABLE_AUTO_REBOOT = (
-    os.environ.get("ENABLE_AUTO_REBOOT", "false").lower() == "true"
-)
+ENABLE_AUTO_REBOOT = os.environ.get("ENABLE_AUTO_REBOOT", "false").lower() == "true"
 
 ec2 = boto3.client("ec2", region_name=AWS_REGION)
 
 
-def log_recovery_record(context, alarm_name, state,
-                        decision, recovery_status):
+def log_recovery_record(context, alarm_name, state, decision, recovery_status):
 
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -45,7 +39,7 @@ def log_recovery_record(context, alarm_name, state,
         "instance_id": INSTANCE_ID,
         "recovery_decision": decision,
         "recovery_status": recovery_status,
-        "auto_reboot_enabled": ENABLE_AUTO_REBOOT
+        "auto_reboot_enabled": ENABLE_AUTO_REBOOT,
     }
 
     print(json.dumps(record))
@@ -54,13 +48,9 @@ def log_recovery_record(context, alarm_name, state,
 def check_reboot_permission():
 
     try:
-        ec2.reboot_instances(
-            InstanceIds=[INSTANCE_ID],
-            DryRun=True
-        )
+        ec2.reboot_instances(InstanceIds=[INSTANCE_ID], DryRun=True)
 
     except ClientError as error:
-
         code = error.response["Error"]["Code"]
 
         if code == "DryRunOperation":
@@ -80,7 +70,6 @@ def lambda_handler(event, context):
     results = []
 
     for record in event.get("Records", []):
-
         message = record.get("Sns", {}).get("Message", "{}")
 
         try:
@@ -103,30 +92,22 @@ def lambda_handler(event, context):
             continue
 
         decision = recover_server(
-            "WARNING",
-            [reason] if reason else ["High CPU detected"]
+            "WARNING", [reason] if reason else ["High CPU detected"]
         )
 
         recovery_status = "RECOMMENDED"
 
         if decision == "RECOVERY_RECOMMENDED":
-
             permission_ok = check_reboot_permission()
 
             if not permission_ok:
                 recovery_status = "PERMISSION_CHECK_FAILED"
 
             elif ENABLE_AUTO_REBOOT:
-
                 try:
-                    ec2.reboot_instances(
-                        InstanceIds=[INSTANCE_ID]
-                    )
+                    ec2.reboot_instances(InstanceIds=[INSTANCE_ID])
 
-                    logger.warning(
-                        "EC2 reboot requested for %s",
-                        INSTANCE_ID
-                    )
+                    logger.warning("EC2 reboot requested for %s", INSTANCE_ID)
 
                     recovery_status = "REBOOT_REQUESTED"
 
@@ -135,29 +116,20 @@ def lambda_handler(event, context):
                     recovery_status = "REBOOT_REQUEST_FAILED"
 
             else:
-                logger.info(
-                    "Dry-run mode: actual EC2 reboot disabled."
-                )
+                logger.info("Dry-run mode: actual EC2 reboot disabled.")
 
         logger.info("Recovery status: %s", recovery_status)
 
-        log_recovery_record(
-            context,
-            alarm_name,
-            state,
-            decision,
-            recovery_status
+        log_recovery_record(context, alarm_name, state, decision, recovery_status)
+
+        results.append(
+            {
+                "alarm": alarm_name,
+                "state": state,
+                "decision": decision,
+                "recovery_status": recovery_status,
+                "instance_id": INSTANCE_ID,
+            }
         )
 
-        results.append({
-            "alarm": alarm_name,
-            "state": state,
-            "decision": decision,
-            "recovery_status": recovery_status,
-            "instance_id": INSTANCE_ID
-        })
-
-    return {
-        "statusCode": 200,
-        "body": json.dumps(results)
-    }
+    return {"statusCode": 200, "body": json.dumps(results)}

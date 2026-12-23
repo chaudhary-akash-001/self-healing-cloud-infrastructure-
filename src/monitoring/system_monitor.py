@@ -1,15 +1,13 @@
-
-import psutil
+import logging
 import platform
 import time
-import logging
-
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
+
+import psutil
 
 from src.monitoring.alerts import check_server_health
 from src.recovery.auto_recovery import recover_server
-
 
 # Monitoring configuration
 CHECK_INTERVAL = 5
@@ -22,7 +20,7 @@ LOG_DIR.mkdir(exist_ok=True)
 logging.basicConfig(
     filename=LOG_DIR / "server.log",
     level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s"
+    format="%(asctime)s - %(levelname)s - %(message)s",
 )
 
 logger = logging.getLogger(__name__)
@@ -55,9 +53,7 @@ def monitor_server():
     logger.info("Server monitoring started")
 
     try:
-
         while True:
-
             cpu, ram, disk = get_system_metrics()
 
             print("\n--------------------------------------")
@@ -68,12 +64,9 @@ def monitor_server():
             print(f"Disk Usage: {disk}%")
 
             # Check server health
-            status, alerts = check_server_health(
-                cpu, ram, disk
-            )
+            status, alerts = check_server_health(cpu, ram, disk)
 
             if status == "WARNING":
-
                 print("\nSERVER WARNING DETECTED!")
 
                 for alert in alerts:
@@ -81,24 +74,17 @@ def monitor_server():
                     logger.warning(alert)
 
                 # Start recovery analysis
-                recovery_status = recover_server(
-                    status, alerts
-                )
+                recovery_status = recover_server(status, alerts)
 
                 print("Recovery Result:", recovery_status)
 
-                logger.warning(
-                    "Recovery result: %s",
-                    recovery_status
-                )
+                logger.warning("Recovery result: %s", recovery_status)
 
             else:
-
                 print("SERVER STATUS: HEALTHY")
 
                 logger.info(
-                    "Server healthy: CPU=%s%% RAM=%s%% DISK=%s%%",
-                    cpu, ram, disk
+                    "Server healthy: CPU=%s%% RAM=%s%% DISK=%s%%", cpu, ram, disk
                 )
 
             print("--------------------------------------")
@@ -106,7 +92,6 @@ def monitor_server():
             time.sleep(CHECK_INTERVAL)
 
     except KeyboardInterrupt:
-
         print("\nMonitoring stopped by user.")
 
         logger.info("Server monitoring stopped by user")

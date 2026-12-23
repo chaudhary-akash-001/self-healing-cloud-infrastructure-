@@ -8,10 +8,7 @@ def test_healthy_server():
 
 
 def test_recovery_recommended(capsys):
-    result = recover_server(
-        "WARNING",
-        ["High CPU usage detected: 95%"]
-    )
+    result = recover_server("WARNING", ["High CPU usage detected: 95%"])
 
     assert result == "RECOVERY_RECOMMENDED"
 

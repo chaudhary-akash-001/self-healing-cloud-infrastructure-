@@ -238,9 +238,7 @@ self-healing-cloud-infrastructure/
 The recovery handler currently operates in dry-run mode.
 
 ```python
-ENABLE_AUTO_REBOOT = (
-    os.environ.get("ENABLE_AUTO_REBOOT", "false").lower() == "true"
-)
+ENABLE_AUTO_REBOOT = os.environ.get("ENABLE_AUTO_REBOOT", "false").lower() == "true"
 ```
 
 Current configuration:

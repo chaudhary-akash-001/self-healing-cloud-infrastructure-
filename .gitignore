@@ -247,3 +247,17 @@ __pycache__/
 # Local test output
 response.json
 terraform-state-backup.json
+# AWS credentials and private keys
+.aws/
+.aws-sam/
+*.pem
+*.key
+credentials
+config.local
+
+# Terraform backups and plans
+*.backup
+*.tfplan
+
+# Local project backups
+README.backup.md

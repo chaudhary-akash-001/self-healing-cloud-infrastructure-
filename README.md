@@ -1,167 +1,126 @@
-
 # Self-Healing Cloud Infrastructure
 
-**Automated Monitoring | Event-Driven Recovery | AWS | Terraform | Python**
+[![CI](https://github.com/chaudhary-akash-001/self-healing-cloud-infrastructure-/actions/workflows/tests.yml/badge.svg)](https://github.com/chaudhary-akash-001/self-healing-cloud-infrastructure-/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![AWS](https://img.shields.io/badge/AWS-Cloud-orange)
+![Terraform](https://img.shields.io/badge/Terraform-Infrastructure%20as%20Code-7B42BC)
+![Tests](https://img.shields.io/badge/Tests-17%20passed-brightgreen)
+![Recovery](https://img.shields.io/badge/Recovery-Dry%20Run%20by%20Default-success)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/AWS-Cloud-orange?logo=amazonaws" />
-  <img src="https://img.shields.io/badge/Terraform-IaC-7B42BC?logo=terraform" />
-  <img src="https://img.shields.io/badge/Python-3.10%2B-blue?logo=python" />
-  <img src="https://img.shields.io/badge/Tests-17%20Passing-success" />
-  <img src="https://img.shields.io/badge/Recovery-Dry--Run-yellow" />
-</p>
+An automated cloud infrastructure monitoring and recovery project built with **AWS, Python, Terraform, and Amazon CloudWatch**.
+
+The project demonstrates how cloud infrastructure can be monitored, how abnormal conditions can trigger automated event-driven workflows, and how recovery decisions can be evaluated with safety controls.
 
 ---
 
 ## 1. Project Overview
 
-Self-Healing Cloud Infrastructure is an AWS-based infrastructure monitoring and recovery framework designed to detect infrastructure health issues, process monitoring alerts, and evaluate appropriate recovery actions.
+Cloud infrastructure needs continuous monitoring to detect performance problems and service interruptions.
 
-The project combines Python, Amazon EC2, Amazon CloudWatch, Amazon SNS, AWS Lambda, IAM, and Terraform to demonstrate event-driven cloud monitoring and serverless recovery automation.
+This project demonstrates a self-healing architecture that:
 
-The recovery workflow currently operates in **safe dry-run mode**. Recovery decisions and EC2 reboot permissions can be tested without executing an actual instance reboot.
+- Monitors infrastructure health and resource utilization.
+- Detects high CPU utilization through Amazon CloudWatch.
+- Uses CloudWatch alarms and Amazon SNS to trigger an AWS Lambda function.
+- Evaluates recovery actions through a Python recovery handler.
+- Uses IAM permissions to control access to AWS resources.
+- Records monitoring and recovery activity for troubleshooting.
 
-### Project Goals
+**Important safety behavior:** Automatic EC2 reboot is disabled by default. The recovery workflow uses a safe configuration unless explicitly changed.
 
-- Monitor infrastructure health and resource utilization.
-- Detect abnormal CPU utilization using CloudWatch alarms.
-- Process infrastructure alerts through SNS and Lambda.
-- Evaluate recovery decisions programmatically.
-- Verify EC2 recovery permissions.
-- Maintain structured execution and recovery logs.
-- Provision infrastructure using Terraform.
-- Apply security-conscious infrastructure configuration.
-
----
-
-## 2. Cloud Architecture
-
-The project follows an event-driven architecture.
-
-### Architecture Diagram
+## 2. Architecture
 
 ```mermaid
-flowchart TB
-    EC2["Amazon EC2"]
+flowchart TD
+    EC2["Amazon EC2 Instance"]
     CW["Amazon CloudWatch"]
+    ALARM["High CPU Alarm"]
     SNS["Amazon SNS"]
-    LAMBDA["AWS Lambda"]
-    IAM["AWS IAM"]
+    LAMBDA["AWS Lambda Recovery Handler"]
     DECISION["Recovery Decision Engine"]
-    LOGS["CloudWatch Logs"]
+    IAM["IAM Permissions"]
+    LOGS["Amazon CloudWatch Logs"]
 
     EC2 --> CW
-    CW -->|"High CPU Alarm"| SNS
-    SNS -->|"Notification"| LAMBDA
-    IAM -.->|"Execution Permissions"| LAMBDA
+    CW --> ALARM
+    ALARM --> SNS
+    SNS --> LAMBDA
     LAMBDA --> DECISION
-    DECISION -->|"Permission Dry Run"| EC2
+    IAM -.-> LAMBDA
+    LAMBDA --> LOGS
     DECISION --> LOGS
 ```
 
-### Architecture Components
-
-| Service | Responsibility |
-|---|---|
-| Amazon EC2 | Provides cloud compute infrastructure |
-| Python | Implements monitoring and recovery logic |
-| CloudWatch | Monitors metrics and evaluates alarms |
-| Amazon SNS | Distributes alarm notifications |
-| AWS Lambda | Processes notifications and coordinates recovery |
-| AWS IAM | Controls access to AWS resources |
-| CloudWatch Logs | Stores execution and recovery records |
-| Terraform | Provisions and manages AWS infrastructure |
-
-### End-to-End Workflow
-
-1. **Monitoring:** Python monitoring code evaluates CPU, memory, and disk utilization.
-2. **Metric evaluation:** CloudWatch evaluates EC2 CPU utilization.
-3. **Alarm detection:** CloudWatch changes alarm state when configured conditions are met.
-4. **Notification:** SNS distributes the alarm notification.
-5. **Lambda processing:** Lambda receives and processes the notification.
-6. **Recovery analysis:** The recovery handler evaluates whether recovery is recommended.
-7. **Permission verification:** EC2 reboot permission is checked using AWS API dry-run functionality.
-8. **Logging:** Execution results are recorded in CloudWatch Logs.
-9. **Safety:** Actual EC2 reboot execution remains disabled.
-
----
+The local Python monitoring application is a separate component that checks system resource usage and records health information.
 
 ## 3. Technology Stack
 
 | Technology | Purpose |
 |---|---|
 | Python | Monitoring and recovery logic |
-| AWS EC2 | Cloud compute |
-| Amazon CloudWatch | Monitoring and alarms |
+| Amazon EC2 | Cloud compute infrastructure |
+| Amazon CloudWatch | Metrics, alarms, and monitoring |
 | Amazon SNS | Event notifications |
-| AWS Lambda | Serverless automation |
-| AWS IAM | Access management |
+| AWS Lambda | Event-driven recovery handler |
+| AWS IAM | Access control and permissions |
+| AWS KMS | Encryption key management |
 | Terraform | Infrastructure as Code |
-| AWS CLI | AWS resource management |
-| Git | Version control |
-| GitHub | Source code hosting |
-| Ubuntu Linux | Development environment |
 | Pytest | Automated testing |
-| Ruff | Linting and formatting |
+| Ruff | Python linting and formatting |
 | Bandit | Python security analysis |
-| pip-audit | Dependency vulnerability auditing |
-
----
+| pip-audit | Dependency vulnerability checks |
+| Git and GitHub | Version control and collaboration |
+| GitHub Actions | Continuous integration |
 
 ## 4. Key Features
 
 ### Infrastructure Monitoring
-- CPU utilization monitoring.
-- RAM utilization monitoring.
-- Disk utilization monitoring.
-- Configurable health thresholds.
-- Structured monitoring logs.
+- CPU, memory, and disk usage monitoring.
+- Configurable warning thresholds.
+- Health status evaluation.
+- Logging for monitoring activity.
 
-### Event-Driven Automation
+### Event-Driven Recovery
 - CloudWatch alarm integration.
-- SNS notification processing.
-- Lambda-based event handling.
-- Automated alarm evaluation.
+- SNS notification workflow.
+- AWS Lambda recovery handler.
+- Recovery decision evaluation.
 
-### Recovery Management
-- Recovery decision engine.
-- Recovery recommendations.
-- EC2 permission verification.
-- Recovery status tracking.
-- Safe dry-run execution.
-
-### Security and Reliability
-- IAM-controlled permissions.
-- Resource-specific recovery permissions.
-- Encrypted infrastructure resources.
-- IMDSv2 requirement for EC2.
-- Actual reboot execution disabled.
-- CloudWatch execution logging.
+### Security
+- IAM-based permissions.
+- Encrypted SNS configuration.
+- Recovery safety controls.
+- Automatic reboot disabled by default.
 
 ### Infrastructure as Code
 - Terraform-managed AWS resources.
-- Repeatable infrastructure configuration.
-- Version-controlled infrastructure code.
-- Terraform validation and planning.
+- Reusable infrastructure configuration.
+- Version-controlled infrastructure definitions.
 
----
+### Automated Quality Checks
+- Pytest unit tests.
+- Ruff linting.
+- Ruff formatting checks.
+- Bandit security scanning.
+- Dependency auditing.
+- GitHub Actions CI workflow.
 
 ## 5. Project Structure
 
 ```text
-self-healing-cloud-infrastructure/
+self-healing-cloud-infrastructure-/
 │
 ├── .github/
+│   └── workflows/
+│       └── tests.yml
 │
 ├── docs/
 │   └── architecture.md
 │
 ├── lambda/
 │   └── recovery_handler/
-│       ├── lambda_function.py
-│       └── function.zip
-│
-├── scripts/
+│       ├── function.zip
+│       └── lambda_function.py
 │
 ├── src/
 │   ├── monitoring/
@@ -175,10 +134,11 @@ self-healing-cloud-infrastructure/
 │       └── recovery_verification.py
 │
 ├── terraform/
-│   ├── main.tf
+│   ├── .terraform.lock.hcl
+│   ├── dashboard.tf
 │   ├── lambda.tf
-│   ├── monitoring.tf
-│   └── dashboard.tf
+│   ├── main.tf
+│   └── monitoring.tf
 │
 ├── tests/
 │   ├── test_alerts.py
@@ -187,21 +147,21 @@ self-healing-cloud-infrastructure/
 │   ├── test_recovery_verification.py
 │   └── test_system_monitor.py
 │
-├── logs/
-├── requirements.txt
-├── pyproject.toml
 ├── .gitignore
+├── pyproject.toml
+├── requirements.txt
 └── README.md
 ```
 
----
+Terraform state files and local environment files should remain excluded from Git.
 
 ## 6. Recovery Safety Configuration
 
-The recovery handler uses an environment variable to control automatic reboot execution.
+The Lambda recovery handler uses an environment variable to control automatic reboot behavior.
 
 ```python
 ENABLE_AUTO_REBOOT = os.environ.get("ENABLE_AUTO_REBOOT", "false").lower() == "true"
+```
 
 Current AWS Lambda configuration:
 
@@ -209,52 +169,21 @@ Current AWS Lambda configuration:
 ENABLE_AUTO_REBOOT=false
 ```
 
-This ensures:
+This keeps automatic reboot disabled by default and prevents unintended infrastructure changes during testing.
 
-- Recovery decisions can be evaluated safely.
-- EC2 permissions can be verified.
-- Actual reboot operations remain disabled.
-- Recovery execution can be monitored.
+## 7. Testing and Code Quality
 
-**Important:** Unit tests can validate the enabled code path without performing a real EC2 reboot. Actual recovery execution is not claimed as a completed live demonstration.
+The project has been validated with the following local checks:
 
----
-
-## 7. Monitoring Dashboard
-
-The project includes an Amazon CloudWatch dashboard:
-
-`Self-Healing-Cloud-Infrastructure`
-
-Dashboard visibility includes:
-
-- EC2 CPU utilization.
-- High CPU alarm status.
-- Lambda invocations.
-- Lambda errors.
-- Lambda execution duration.
-
-[Open CloudWatch Dashboard](https://ap-southeast-2.console.aws.amazon.com/cloudwatch/home?region=ap-southeast-2#dashboards:name=Self-Healing-Cloud-Infrastructure)
-
-Access requires authorization to the AWS account hosting the dashboard.
-
----
-
-## 8. Testing and Validation
-
-The project uses automated Python tests and static analysis tools.
-
-### Verified Results
-
-| Validation | Result |
+| Check | Result |
 |---|---|
-| Python unit tests | 17 passed |
+| Pytest | 17 tests passed |
+| Test coverage | 98.91% |
 | Ruff lint | Passed |
 | Ruff formatting | Passed |
-| Bandit security scan | 0 issues identified |
-| Project dependency audit | No known vulnerabilities |
-| Git working tree | Clean |
-| Terraform plan | No changes at last verification |
+| Bandit | No issues identified |
+| Project dependency audit | No known vulnerabilities reported |
+| Git working tree | Clean at last verification |
 
 ### Run Tests
 
@@ -262,14 +191,20 @@ The project uses automated Python tests and static analysis tools.
 pytest -v
 ```
 
-### Run Code Quality Checks
+### Run Tests with Coverage
+
+```bash
+pytest --cov=src --cov-report=term-missing
+```
+
+### Run Ruff
 
 ```bash
 ruff check .
 ruff format --check .
 ```
 
-### Run Security Analysis
+### Run Bandit
 
 ```bash
 bandit -r src/ lambda/ -ll
@@ -281,22 +216,52 @@ bandit -r src/ lambda/ -ll
 pip-audit -r requirements.txt
 ```
 
-The dependency audit covers packages declared in `requirements.txt`; it does not certify every package installed in the development environment.
+## 8. GitHub Actions CI
 
----
+The repository includes a GitHub Actions workflow at:
 
-## 9. Deployment Guide
+```text
+.github/workflows/tests.yml
+```
 
-### Prerequisites
+The workflow automatically runs quality checks when changes are pushed or pull requests are opened.
 
-- Ubuntu Linux
-- Python 3
-- Git
-- AWS CLI
-- Terraform
-- AWS account with appropriate permissions
+It checks:
 
-### Step 1: Clone Repository
+- Python dependencies.
+- Ruff linting.
+- Ruff formatting.
+- Bandit security analysis.
+- Pytest and test coverage.
+
+[View GitHub Actions](https://github.com/chaudhary-akash-001/self-healing-cloud-infrastructure-/actions)
+
+## 9. AWS Infrastructure
+
+The Terraform configuration manages the project's AWS infrastructure, including:
+
+- EC2 monitoring infrastructure.
+- CloudWatch alarms and dashboard.
+- SNS notifications.
+- AWS Lambda recovery handler.
+- IAM execution permissions.
+- KMS encryption configuration.
+- CloudWatch logging.
+
+Architecture documentation:
+
+[View Architecture Documentation](docs/architecture.md)
+
+## 10. Local Setup
+
+### Requirements
+
+- Ubuntu or another Linux distribution.
+- Python 3.10 or later.
+- Git.
+- AWS CLI and Terraform if working with AWS infrastructure.
+
+### Clone the Repository
 
 ```bash
 git clone https://github.com/chaudhary-akash-001/self-healing-cloud-infrastructure-.git
@@ -304,103 +269,70 @@ git clone https://github.com/chaudhary-akash-001/self-healing-cloud-infrastructu
 cd self-healing-cloud-infrastructure-
 ```
 
-### Step 2: Create Virtual Environment
+### Create a Virtual Environment
 
 ```bash
 python3 -m venv .venv
-
 source .venv/bin/activate
 ```
 
-### Step 3: Install Dependencies
+### Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Step 4: Configure AWS CLI
+### Run Tests
 
 ```bash
-aws configure
+pytest -v
 ```
 
-Use an appropriately restricted AWS identity. Never commit AWS credentials or private keys.
-
-### Step 5: Initialize Terraform
+### Run the Local Monitoring Application
 
 ```bash
-terraform -chdir=terraform init
+python -m src.monitoring.system_monitor
 ```
 
-### Step 6: Validate Terraform
+Stop the local monitoring process with `Ctrl + C`.
 
-```bash
-terraform -chdir=terraform validate
-```
+## 11. AWS Cost and Safety
 
-### Step 7: Review Infrastructure Changes
+AWS resources may incur charges even when the EC2 instance is stopped.
 
-```bash
-terraform -chdir=terraform plan
-```
+Current project safety practices:
 
-### Step 8: Deploy Infrastructure
+- EC2 compute instance is stopped when not in use.
+- Automatic EC2 reboot is disabled.
+- Terraform state and backup files are not intended for public Git commits.
+- CloudWatch log retention is configured.
+- Infrastructure changes should be reviewed before applying Terraform.
 
-```bash
-terraform -chdir=terraform apply
-```
+**Cost warning:** EBS storage, KMS keys, CloudWatch logs, and other retained AWS resources may still incur charges. Review the AWS Billing Dashboard before and after using the infrastructure.
 
-Review the proposed changes and AWS costs before approving deployment.
+Do not run `terraform apply` unless you have reviewed the plan and intentionally approved the resulting AWS changes.
 
-**Cost warning:** AWS resources can incur charges even when EC2 is stopped. Review resource pricing and your AWS billing dashboard before deploying.
+## 12. Future Improvements
 
----
+Potential future development:
 
-## 10. AWS Cost and Operational Safety
+- Add additional CloudWatch metrics and alarms.
+- Introduce more recovery strategies with explicit safety checks.
+- Add integration and end-to-end AWS tests.
+- Improve monitoring dashboards.
+- Add infrastructure drift detection.
+- Expand operational documentation.
 
-The project uses a cost-conscious demonstration approach.
+## 13. Release
 
-- The EC2 instance is intentionally stopped when not needed.
-- Automatic reboot execution remains disabled.
-- Existing Terraform-managed resources are preserved.
-- AWS infrastructure changes are reviewed before deployment.
-- CloudWatch log retention is configured to limit indefinite log storage.
+**Current release:** `v1.0.0`
 
-Stopping EC2 does not eliminate all AWS costs. Attached storage, KMS, logging, and other resources may still incur charges.
+[View Release v1.0.0](https://github.com/chaudhary-akash-001/self-healing-cloud-infrastructure-/releases/tag/v1.0.0)
 
----
-
-## 11. Future Enhancements
-
-- Expanded infrastructure health monitoring.
-- Additional CloudWatch alarms.
-- Improved recovery verification.
-- Advanced anomaly detection.
-- Recovery notifications and reporting.
-- CI/CD integration using GitHub Actions.
-- More comprehensive integration testing.
-- Improved operational observability.
-
----
-
-## 12. System Architecture Documentation
-
-The detailed architecture and service responsibilities are documented separately.
-
-**[View System Architecture](docs/architecture.md)**
-
----
-
-## 13. Author
+## 14. Author
 
 **Akash Chaudhary**
 
-Aspiring Cloud Engineer
+Cloud Engineering | AWS | Terraform | Python | DevOps
 
-Technical Interests: AWS | Cloud Computing | Infrastructure Automation | DevOps | Python | Terraform
-
----
-
-<p align="center">
-  <b>Building reliable, observable, and resilient cloud infrastructure.</b>
-</p>
+[GitHub Repository](https://github.com/chaudhary-akash-001/self-healing-cloud-infrastructure-)

@@ -44,7 +44,7 @@ resource "aws_instance" "monitor" {
   subnet_id                   = "subnet-06fecf24525758b86"
   key_name                    = "self-healing-cloud-key"
   vpc_security_group_ids      = ["sg-00eff44c565e9879e"]
-  associate_public_ip_address = true
+  associate_public_ip_address = false
   iam_instance_profile        = "CloudWatchAgentServerRole"
 
   metadata_options {

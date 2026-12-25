@@ -1,4 +1,3 @@
-
 terraform {
   required_version = ">= 1.0"
 
@@ -14,20 +13,31 @@ provider "aws" {
   region = "ap-southeast-2"
 }
 
-# Verify AWS account identity
-data "aws_caller_identity" "current" {}
+# Customer-managed KMS key for SNS encryption
+resource "aws_kms_key" "sns_encryption" {
+  description             = "Customer-managed KMS key for Self-Healing Cloud SNS"
+  enable_key_rotation     = true
+  deletion_window_in_days = 7
 
-output "aws_account_id" {
-  description = "AWS Account ID"
-  value       = data.aws_caller_identity.current.account_id
+  tags = {
+    Name        = "self-healing-sns-encryption"
+    Environment = "production"
+    Project     = "self-healing-cloud-infrastructure"
+  }
 }
 
-output "aws_caller_arn" {
-  description = "Currently authenticated AWS identity"
-  value       = data.aws_caller_identity.current.arn
+resource "aws_kms_alias" "sns_encryption" {
+  name          = "alias/self-healing-sns"
+  target_key_id = aws_kms_key.sns_encryption.key_id
 }
 
-# Existing EC2 instance
+# Encrypted SNS alert topic
+resource "aws_sns_topic" "alerts" {
+  name              = "self-healing-cloud-alerts"
+  kms_master_key_id = aws_kms_key.sns_encryption.arn
+}
+
+# Monitoring EC2 instance
 resource "aws_instance" "monitor" {
   ami                         = "ami-0b987af074c2b722b"
   instance_type               = "t3.micro"
@@ -37,17 +47,13 @@ resource "aws_instance" "monitor" {
   associate_public_ip_address = true
   iam_instance_profile        = "CloudWatchAgentServerRole"
 
-  monitoring = false
-
-  root_block_device {
-    volume_size           = 8
-    volume_type           = "gp3"
-    encrypted             = false
-    delete_on_termination = true
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
   }
 
-  credit_specification {
-    cpu_credits = "unlimited"
+  root_block_device {
+    encrypted = true
   }
 
   tags = {
@@ -57,9 +63,4 @@ resource "aws_instance" "monitor" {
   lifecycle {
     prevent_destroy = true
   }
-}
-# SNS topic for CloudWatch alerts
-
-resource "aws_sns_topic" "alerts" {
-  name = "self-healing-cloud-alerts"
 }

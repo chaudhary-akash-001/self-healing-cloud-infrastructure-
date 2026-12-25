@@ -1,4 +1,3 @@
-
 resource "aws_iam_role" "lambda_execution" {
   name = "self-healing-lambda-execution-role"
 
@@ -22,6 +21,12 @@ resource "aws_iam_role_policy_attachment" "lambda_basic_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
+# Allow Lambda to publish X-Ray traces
+resource "aws_iam_role_policy_attachment" "lambda_xray" {
+  role       = aws_iam_role.lambda_execution.name
+  policy_arn = "arn:aws:iam::aws:policy/AWSXRayDaemonWriteAccess"
+}
+
 # Allow Lambda to reboot only our monitoring EC2 instance
 resource "aws_iam_role_policy" "lambda_ec2_recovery" {
   name = "self-healing-ec2-recovery"
@@ -35,7 +40,7 @@ resource "aws_iam_role_policy" "lambda_ec2_recovery" {
         Action = [
           "ec2:RebootInstances"
         ]
-        Resource = "arn:aws:ec2:ap-southeast-2:774683226490:instance/i-09c0d02b099860a5e"
+        Resource = aws_instance.monitor.arn
       }
     ]
   })
@@ -58,15 +63,20 @@ resource "aws_lambda_function" "recovery_handler" {
   timeout     = 30
   memory_size = 128
 
+  tracing_config {
+    mode = "Active"
+  }
+
   environment {
     variables = {
-      RECOVERY_INSTANCE_ID = "i-09c0d02b099860a5e"
+      RECOVERY_INSTANCE_ID = aws_instance.monitor.id
       ENABLE_AUTO_REBOOT   = "false"
     }
   }
 
   depends_on = [
     aws_iam_role_policy_attachment.lambda_basic_execution,
+    aws_iam_role_policy_attachment.lambda_xray,
     aws_iam_role_policy.lambda_ec2_recovery
   ]
 }
@@ -90,4 +100,3 @@ resource "aws_sns_topic_subscription" "lambda_subscription" {
     aws_lambda_permission.allow_sns
   ]
 }
-

@@ -18,7 +18,7 @@ logger.setLevel(logging.INFO)
 
 AWS_REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
 
-INSTANCE_ID = os.environ.get("RECOVERY_INSTANCE_ID", "i-09c0d02b099860a5e")
+INSTANCE_ID = os.environ.get("RECOVERY_INSTANCE_ID")
 
 EXPECTED_ALARM = "self-healing-high-cpu-alarm"
 

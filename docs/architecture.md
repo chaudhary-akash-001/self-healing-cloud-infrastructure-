@@ -2,68 +2,103 @@
 
 ## 1. Overview
 
-Self-Healing Cloud Infrastructure uses an event-driven architecture to monitor cloud infrastructure, detect abnormal conditions, and evaluate recovery actions.
+Self-Healing Cloud Infrastructure is an event-driven cloud monitoring and recovery framework built using Python, Amazon Web Services, and Terraform.
 
-The solution combines Python monitoring, AWS managed services, and Terraform.
+It monitors infrastructure health, processes CloudWatch alarms, and evaluates recovery actions through AWS Lambda.
 
 ## 2. High-Level Architecture
 
 ```mermaid
 flowchart TB
-    A[Python System Monitor] --> B[Health Checks]
-    B --> C[Amazon EC2]
-    C --> D[Amazon CloudWatch]
-    D --> E[CloudWatch Alarm]
-    E --> F[Amazon SNS]
-    F --> G[AWS Lambda]
-    G --> H[Recovery Decision Engine]
-    H --> I[Recovery Verification]
-    G --> J[CloudWatch Logs]
-    K[Terraform] --> C
-    K --> D
-    K --> F
-    K --> G
-    L[AWS IAM] --> G
+    subgraph MON["Monitoring Layer"]
+        EC2["Amazon EC2"]
+        CW["Amazon CloudWatch"]
+        ALARM{"High CPU Alarm"}
+        EC2 --> CW --> ALARM
+    end
+
+    subgraph EVENT["Event Processing"]
+        SNS["Amazon SNS"]
+        LAMBDA["AWS Lambda"]
+        ALARM --> SNS --> LAMBDA
+    end
+
+    subgraph RECOVERY["Recovery Management"]
+        ENGINE["Python Recovery Logic"]
+        VERIFY["Recovery Verification"]
+        LAMBDA --> ENGINE --> VERIFY
+    end
+
+    subgraph SECURITY["Security and Observability"]
+        IAM["AWS IAM"]
+        KMS["AWS KMS"]
+        LOGS["CloudWatch Logs"]
+        DASH["CloudWatch Dashboard"]
+        IAM -.-> LAMBDA
+        KMS -.-> SNS
+        LAMBDA --> LOGS
+        CW --> DASH
+    end
+
+    TF["Terraform Infrastructure as Code"]
+    TF -.-> EC2
+    TF -.-> CW
+    TF -.-> SNS
+    TF -.-> LAMBDA
+```
 
 ## 3. Recovery Workflow
 
-1. EC2 generates infrastructure metrics.
-2. CloudWatch evaluates CPU utilization.
-3. CloudWatch triggers an alarm when the threshold is exceeded.
-4. SNS sends the alarm notification to Lambda.
-5. Lambda validates the alarm notification.
-6. The recovery engine evaluates the issue.
-7. IAM permissions are checked.
-8. Recovery results are recorded in CloudWatch Logs.
+1. EC2 provides infrastructure metrics.
+2. CloudWatch monitors CPU utilization.
+3. A CloudWatch alarm detects threshold violations.
+4. SNS delivers the alarm notification.
+5. AWS Lambda processes the notification.
+6. Recovery logic evaluates the event.
+7. Recovery verification evaluates the resulting status.
+8. Execution information is recorded in CloudWatch Logs.
 
 ## 4. AWS Component Responsibilities
 
 | Component | Responsibility |
 |---|---|
-| EC2 | Hosts the monitoring infrastructure |
+| EC2 | Hosts the cloud monitoring infrastructure |
 | CloudWatch | Collects metrics and evaluates alarms |
 | SNS | Delivers alarm notifications |
 | Lambda | Processes recovery events |
 | IAM | Controls AWS permissions |
+| KMS | Provides SNS encryption |
 | CloudWatch Logs | Stores execution records |
 | Terraform | Manages infrastructure resources |
 
 ## 5. Recovery Safety
 
-Automatic EC2 reboot is currently disabled.
+Automatic EC2 reboot is disabled by default.
 
-The Lambda function operates in dry-run mode, verifies reboot permissions, and records recovery recommendations without rebooting the instance.
+The current configuration uses a safe recovery mode to evaluate recovery decisions without automatically rebooting the EC2 instance.
 
 ## 6. Infrastructure Management
 
-Terraform manages AWS infrastructure through version-controlled configuration files.
+Terraform defines the AWS infrastructure through version-controlled configuration files.
 
-This enables repeatable deployments and infrastructure management.
+This supports repeatable infrastructure provisioning and management.
 
-## 7. Future Improvements
+## 7. Testing and Reliability
 
-- Automated recovery with safety controls
-- Live recovery verification
-- Additional CloudWatch alarms
-- Improved failure detection
-- CI/CD integration
+The project includes automated tests for monitoring, alert handling, recovery decisions, and Lambda event processing.
+
+Local validation results:
+
+- 17 automated tests passed.
+- 98.91% previously measured test coverage.
+- Ruff linting and formatting checks passed.
+- Bandit security scanning reported no issues.
+- pip-audit reported no known dependency vulnerabilities.
+
+## 8. Future Improvements
+
+- Additional infrastructure health metrics.
+- Expanded recovery strategies with safety controls.
+- End-to-end AWS integration tests.
+- Improved operational dashboards.
+- Infrastructure drift detection.

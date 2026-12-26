@@ -161,8 +161,6 @@ self-healing-cloud-infrastructure/
 │       ├── lambda_function.py
 │       └── function.zip
 │
-├── scripts/
-│
 ├── src/
 │   ├── monitoring/
 │   │   ├── __init__.py
